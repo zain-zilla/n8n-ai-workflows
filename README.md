@@ -1,6 +1,6 @@
 # n8n AI Workflows
 
-Three working [n8n](https://n8n.io) automations: two monitoring workflows that run on a schedule, and an AI workflow that uses Claude agents to write and judge prompts.
+Four working [n8n](https://n8n.io) automations: two monitoring workflows that run on a schedule, an AI workflow that uses Claude agents to write and judge prompts, and a side-by-side test of Claude and Gemini.
 
 They run on my own self-hosted n8n (Docker + Postgres), and every file here can be imported into any n8n instance.
 
@@ -9,6 +9,7 @@ They run on my own self-hosted n8n (Docker + Postgres), and every file here can 
 | [Website uptime monitor](#1-website-uptime-monitor) | Checks a list of websites every 15 minutes, emails when one goes down, and logs how long each outage lasted | Loops, HTTP status checks, state stored in data tables, branching by state |
 | [Page change monitor](#2-page-change-monitor) | Watches a web page and emails when its content changes, listing which products were added or removed | Content fingerprinting, change detection, JavaScript Code nodes |
 | [Prompt Lab](#3-prompt-lab) | Three Claude agents each write a prompt for your goal in a different style, then a fourth agent picks the best one | Multi-agent AI, parallel branches, structured output parsing |
+| [Claude vs Gemini](#4-claude-vs-gemini) | Sends one prompt to Claude and Gemini at the same time and shows both answers side by side | Two AI providers, parallel branches, merging results, model routing |
 
 ---
 
@@ -68,6 +69,29 @@ Type a goal into the chat (for example, *"a prompt that turns meeting notes into
 
 **Data table needed:** `prompt_results` with columns `goal`, `best_prompt`, `reason`.
 
+## 4. Claude vs Gemini
+
+![Claude vs Gemini workflow](screenshots/claude-vs-gemini.png)
+
+One question, two models, one table. Use it to decide which model fits which job before you build it into a bigger workflow (**model routing**).
+
+**How it works**
+
+1. **Prompt** holds the question. Change it and click **Execute workflow**.
+2. The question goes to two branches at the same time:
+   - **Ask Claude** uses Claude Haiku 5.5 (fast and cheap).
+   - **Ask Gemini** uses Gemini Flash.
+3. Each answer is labelled, then **Join answers** puts them in the same row.
+4. **Side by side** adds the prompt, a word count for each answer and the time asked.
+
+**Example result** for *"In 3 short sentences: what could an AI automation do for a small music studio?"*
+
+![Claude vs Gemini result](screenshots/claude-vs-gemini-result.png)
+
+Claude focused on admin work (bookings, invoices, tagging files); Gemini leaned towards audio tasks (cleanup, stem separation, first-pass mixing).
+
+**Credentials needed:** Anthropic (Claude API key) and Google Gemini (free key from Google AI Studio). No data tables.
+
 ---
 
 ## How to use these
@@ -76,12 +100,13 @@ Type a goal into the chat (for example, *"a prompt that turns meeting notes into
 2. Create the data tables listed above (**Overview → Data tables**), then open each data table node and select your table.
 3. Add your own credentials:
    - **Gmail** (OAuth2) for the email nodes. Replace `you@example.com` with your address.
-   - **Anthropic** (Claude API key) for Prompt Lab. You can also swap in a local model through the Ollama Chat Model node.
+   - **Anthropic** (Claude API key) for Prompt Lab and Claude vs Gemini. You can also swap in a local model through the Ollama Chat Model node.
+   - **Google Gemini** (API key from Google AI Studio) for Claude vs Gemini.
 4. For the monitors, add rows to `monitored_websites` and publish (activate) the workflow.
 
 ## Built with
 
-n8n (self-hosted in Docker with Postgres) · Claude API · JavaScript Code nodes · Gmail API · n8n data tables
+n8n (self-hosted in Docker with Postgres) · Claude API · Gemini API · JavaScript Code nodes · Gmail API · n8n data tables
 
 ## Author
 
