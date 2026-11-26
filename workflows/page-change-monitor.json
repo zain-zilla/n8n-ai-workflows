@@ -1,0 +1,417 @@
+{
+  "name": "Splice plugins change monitor",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Fetch plugins page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch plugins page": {
+      "main": [
+        [
+          {
+            "node": "Fingerprint page content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fingerprint page content": {
+      "main": [
+        [
+          {
+            "node": "Get last snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get last snapshot": {
+      "main": [
+        [
+          {
+            "node": "Route by snapshot state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by snapshot state": {
+      "main": [
+        [
+          {
+            "node": "Save baseline",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compare product lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare product lists": {
+      "main": [
+        [
+          {
+            "node": "Update snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update snapshot": {
+      "main": [
+        [
+          {
+            "node": "Email: page changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "def6b9c7-939d-4746-884d-0528b9395b4e",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0c1b7df5-0b34-4b98-bf19-fd0ee1ebf97c",
+      "name": "Fetch plugins page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://splice.com/plugins",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ef6d831d-bbb1-4783-a430-7613f6fc53d7",
+      "name": "Fingerprint page content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const html = String($input.first().json.data || '');\nconst text = html\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<!--[\\s\\S]*?-->/g, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\nlet h1 = 5381;\nlet h2 = 52711;\nfor (let i = 0; i < text.length; i++) {\n  const c = text.charCodeAt(i);\n  h1 = ((h1 * 33) ^ c) >>> 0;\n  h2 = ((h2 * 31) + c) >>> 0;\n}\nconst products = [];\nconst re = /<h[23][^>]*class=\"title[^\"]*\"[^>]*>([\\s\\S]*?)<\\/h[23]>/gi;\nlet m;\nwhile ((m = re.exec(html)) !== null) {\n  const name = m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, \"'\").replace(/&quot;/g, '\"').replace(/\\s+/g, ' ').trim();\n  if (name && !products.includes(name)) products.push(name);\n}\nreturn [{ json: { website_url: 'https://splice.com/plugins', content_hash: h1.toString(16) + h2.toString(16) + '-' + text.length, text_length: text.length, products } }];"
+      }
+    },
+    {
+      "id": "bc7dfe8d-42f5-471a-b042-bfff4a1941e4",
+      "name": "Get last snapshot",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "page_snapshots"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "website_url",
+              "condition": "eq",
+              "keyValue": "https://splice.com/plugins"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "1c976f79-c3f2-47fa-8deb-d0e5e3e82695",
+      "name": "Route by snapshot state",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "mode": "rules",
+        "looseTypeValidation": true,
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "First run",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ !$json.id }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "Changed",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ !!$json.id && $json.content_hash !== $('Fingerprint page content').item.json.content_hash }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a77c35eb-222d-4189-8a32-e73ebdb1a8d3",
+      "name": "Save baseline",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "page_snapshots"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "website_url": "https://splice.com/plugins",
+            "content_hash": "={{ $('Fingerprint page content').item.json.content_hash }}",
+            "last_changed": "={{ $now.toISO() }}",
+            "products_json": "={{ JSON.stringify($('Fingerprint page content').item.json.products) }}"
+          },
+          "schema": [
+            {
+              "id": "website_url",
+              "displayName": "website_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "products_json",
+              "displayName": "products_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "content_hash",
+              "displayName": "content_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_changed",
+              "displayName": "last_changed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8bbda771-def1-4935-a2b4-5527251eb39a",
+      "name": "Compare product lists",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const snap = $input.first().json;\nconst current = $('Fingerprint page content').first().json.products || [];\nlet previous = null;\ntry { previous = snap.products_json ? JSON.parse(snap.products_json) : null; } catch (e) { previous = null; }\nconst hadPrevious = Array.isArray(previous);\nconst prev = hadPrevious ? previous : [];\nconst added = current.filter(p => !prev.includes(p));\nconst removed = prev.filter(p => !current.includes(p));\nreturn [{ json: { id: snap.id, hadPrevious, added, removed, productsJson: JSON.stringify(current) } }];"
+      }
+    },
+    {
+      "id": "17f56cf4-890e-4be2-a942-5cb03ac8efcf",
+      "name": "Update snapshot",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "page_snapshots"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "content_hash": "={{ $('Fingerprint page content').item.json.content_hash }}",
+            "last_changed": "={{ $now.toISO() }}",
+            "products_json": "={{ $json.productsJson }}"
+          },
+          "schema": [
+            {
+              "id": "products_json",
+              "displayName": "products_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "content_hash",
+              "displayName": "content_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_changed",
+              "displayName": "last_changed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "982e419a-ad3c-414f-b908-7eb7b81bde2f",
+      "name": "Email: page changed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "Splice plugins page changed",
+        "emailType": "text",
+        "message": "=Hi,\n\nThe content of https://splice.com/plugins changed (new products or edits) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Take a look: https://splice.com/plugins\n\n{{ $('Compare product lists').item.json.hadPrevious ? 'NEW products (' + $('Compare product lists').item.json.added.length + '):\\n' + ($('Compare product lists').item.json.added.length ? $('Compare product lists').item.json.added.map(p => '+ ' + p).join('\\n') : '(none)') + '\\n\\nREMOVED products (' + $('Compare product lists').item.json.removed.length + '):\\n' + ($('Compare product lists').item.json.removed.length ? $('Compare product lists').item.json.removed.map(p => '- ' + p).join('\\n') : '(none)') : 'No previous product list was stored, so new vs removed cannot be shown this time. It is saved now and future alerts will compare against it.' }}\n\nAll products currently listed ({{ $('Fingerprint page content').item.json.products.length }}):\n{{ $('Fingerprint page content').item.json.products.map(p => '- ' + p).join('\\n') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ]
+}

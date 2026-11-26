@@ -1,0 +1,422 @@
+{
+  "name": "Prompt Lab: best prompt from three angles",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Role-play Prompt Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Concise Prompt Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Detailed Prompt Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Role-play Prompt Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Role-play)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Role-play Prompt Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Concise Prompt Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Candidates",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Claude (Concise)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Concise Prompt Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detailed Prompt Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait for All Candidates",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Claude (Detailed)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Detailed Prompt Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for All Candidates": {
+      "main": [
+        [
+          {
+            "node": "Best Prompt Evaluator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Best Prompt Evaluator": {
+      "main": [
+        [
+          {
+            "node": "Save Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Evaluator)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Best Prompt Evaluator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Best Prompt Evaluator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Result": {
+      "main": [
+        [
+          {
+            "node": "Format Chat Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "0988167c-e7de-4beb-a8fe-a6ab121c6e54",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        512
+      ],
+      "parameters": {
+        "public": false,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      }
+    },
+    {
+      "id": "ae138596-7829-4e21-afba-85e0e2993127",
+      "name": "Role-play Prompt Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are an expert prompt engineer who writes role-play prompts.\n\nFocus on:\n- assigning the AI a clear persona or role\n- setting the scene and audience\n- defining tone and behavior within the role\n\nWrite the best possible prompt for the user's goal. Return only the prompt text."
+        }
+      }
+    },
+    {
+      "id": "14f2c505-2f8d-4e81-a44d-604afb29e6f9",
+      "name": "Claude (Role-play)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        304,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dbc9a7de-7ef6-426a-bf1d-54949a38f2f8",
+      "name": "Concise Prompt Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        400
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are an expert prompt engineer who writes concise prompts.\n\nFocus on:\n- brevity and clarity\n- one clear instruction\n- no unnecessary words\n\nWrite the best possible prompt for the user's goal. Return only the prompt text."
+        }
+      }
+    },
+    {
+      "id": "bccf4bca-3a64-458b-a754-a271d8d4fd4a",
+      "name": "Claude (Concise)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        304,
+        624
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "165b1419-1cf4-43db-a87d-fcf09fedb7fa",
+      "name": "Detailed Prompt Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        912
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are an expert prompt engineer who writes detailed, structured prompts.\n\nFocus on:\n- context and constraints\n- step-by-step structure\n- explicit output format and examples\n\nWrite the best possible prompt for the user's goal. Return only the prompt text."
+        }
+      }
+    },
+    {
+      "id": "91034f70-136d-4c76-a0cc-4517a450bbf4",
+      "name": "Claude (Detailed)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        304,
+        1136
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0938dd79-18f2-466f-9d50-3fe7616865c9",
+      "name": "Wait for All Candidates",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        576,
+        496
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "12336513-0f7e-44ed-8e36-1f82e2153d83",
+      "name": "Best Prompt Evaluator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        848,
+        624
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Goal: {{ $(\"Chat Trigger\").first().json.chatInput }}\n\nRole-play: {{ $(\"Role-play Prompt Agent\").first().json.output }}\n\nConcise: {{ $(\"Concise Prompt Agent\").first().json.output }}\n\nDetailed: {{ $(\"Detailed Prompt Agent\").first().json.output }}",
+        "options": {
+          "systemMessage": "You are an elite AI prompt evaluator.\n\nCompare the three candidate prompts against the goal and choose the single best one. Return the winning prompt text unchanged in best_prompt and a short explanation in reason."
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "98802667-8900-4c39-839f-2591aaf167d0",
+      "name": "Claude (Evaluator)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        864,
+        848
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bfd81b9d-2b09-493d-8669-8a01b20eb614",
+      "name": "Evaluation Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        848
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"best_prompt\": \"the winning prompt\", \"reason\": \"why it won\" }"
+      }
+    },
+    {
+      "id": "43be2559-787b-4a57-b8e7-79212865fb1a",
+      "name": "Save Result",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        624
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "prompt_results"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "goal": "={{ $(\"Chat Trigger\").first().json.chatInput }}",
+            "best_prompt": "={{ $json.output.best_prompt }}",
+            "reason": "={{ $json.output.reason }}"
+          },
+          "schema": [
+            {
+              "id": "goal",
+              "displayName": "goal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "best_prompt",
+              "displayName": "best_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2a15621c-d070-417d-b2ad-77111a0742a7",
+      "name": "Format Chat Reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1424,
+        624
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "reply-output",
+              "name": "output",
+              "type": "string",
+              "value": "=**Winner**\n{{ $(\"Best Prompt Evaluator\").first().json.output.best_prompt }}\n\n**Why it won**\n{{ $(\"Best Prompt Evaluator\").first().json.output.reason }}\n\n---\n**Candidates**\n\n**Role-play**\n{{ $(\"Role-play Prompt Agent\").first().json.output }}\n\n**Concise**\n{{ $(\"Concise Prompt Agent\").first().json.output }}\n\n**Detailed**\n{{ $(\"Detailed Prompt Agent\").first().json.output }}"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

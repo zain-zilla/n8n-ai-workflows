@@ -1,0 +1,452 @@
+{
+  "name": "Website uptime monitor (Gmail)",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get websites to monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get websites to monitor": {
+      "main": [
+        [
+          {
+            "node": "Loop over websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check website status": {
+      "main": [
+        [
+          {
+            "node": "Find open downtime record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find open downtime record": {
+      "main": [
+        [
+          {
+            "node": "Route by site state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by site state": {
+      "main": [
+        [
+          {
+            "node": "Log downtime start",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log recovery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop over websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log downtime start": {
+      "main": [
+        [
+          {
+            "node": "Email: site down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: site down": {
+      "main": [
+        [
+          {
+            "node": "Loop over websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over websites": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Check website status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log recovery": {
+      "main": [
+        [
+          {
+            "node": "Loop over websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "bedd7a31-7c24-4942-ba32-398334f2bd05",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        336
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fd2591af-1d54-4376-8786-a76593cb2ea8",
+      "name": "Get websites to monitor",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        336
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "monitored_websites"
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "b9fcb262-a4bd-4d0d-be9f-70391afc41eb",
+      "name": "Check website status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        144
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.website_url }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e187d161-a395-49dd-8883-f03f53c6d927",
+      "name": "Find open downtime record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        144
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "website_downtime_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "website_url",
+              "condition": "eq",
+              "keyValue": "={{ $('Loop over websites').item.json.website_url }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "open"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "71c8ce8d-bc14-494e-8278-f812d9e1e90e",
+      "name": "Route by site state",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "mode": "rules",
+        "looseTypeValidation": true,
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "New outage",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ !($('Check website status').item.json.statusCode >= 200 && $('Check website status').item.json.statusCode < 300) && !$json.id }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "Recovered",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ ($('Check website status').item.json.statusCode >= 200 && $('Check website status').item.json.statusCode < 300) && !!$json.id }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "No change"
+        }
+      }
+    },
+    {
+      "id": "471e71a3-29ef-4ca3-85b9-993af08d32f4",
+      "name": "Log downtime start",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        224
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "website_downtime_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "website_url": "={{ $('Loop over websites').item.json.website_url }}",
+            "status": "open",
+            "down_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "website_url",
+              "displayName": "website_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "down_at",
+              "displayName": "down_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ea590979-2230-49f3-89ab-7ed1016fdfa4",
+      "name": "Email: site down",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        224
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "=Site down: {{ $('Loop over websites').item.json.website_url }}",
+        "emailType": "text",
+        "message": "=Hi,\n\n{{ $('Loop over websites').item.json.website_url }} is down (no response, timeout or non-2xx status) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Please investigate.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4fccb84a-dbc5-4f82-8336-05eea9c895b5",
+      "name": "Loop over websites",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        336
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "id": "04455b17-7658-4d3d-93d4-b143a2a7010a",
+      "name": "Log recovery",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1584,
+        288
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "SELECT_YOUR_TABLE",
+          "cachedResultName": "website_downtime_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "closed",
+            "up_at": "={{ $now.toISO() }}",
+            "total_downtime": "={{ (() => { const mins = Math.max(0, Math.floor(($now.toMillis() - new Date($json.down_at).getTime()) / 60000)); return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm'; })() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "up_at",
+              "displayName": "up_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_downtime",
+              "displayName": "total_downtime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
