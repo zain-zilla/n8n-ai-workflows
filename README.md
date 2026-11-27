@@ -113,7 +113,7 @@ A demo for a fictional business, **Saltwind Stays & Tours** (all listings are ma
 **What testing found**
 
 - The model told a guest *"yes, the pool is heated and we welcome dogs"*, which isn't in the listing. A stricter prompt reduced it; the guardrail now catches it.
-- Two false alarms were fixed: "lo**cat**ion" matched "cat", and "free cancellation is available" looked like a booking promise. Whole-word patterns and a narrower rule solved both.
+- Three false alarms were fixed: "lo**cat**ion" matched "cat", "free cancellation is available" looked like a booking promise, and "you can cook your **meals**" looked like a meals-included claim. Whole-word patterns and narrower rules solved all three, checked against an 8-case test set (good replies must pass, invented claims must be caught).
 - Result: honest replies go straight to the guest, and invented claims are held for a human.
 
 **Credentials needed:** Ollama (local, free) and SMTP. **Data tables:** `demo_listings` (name, type, location, price_usd, price_unit, max_guests, highlights, policy) and `demo_leads` (received_at, name, email, listing, dates, guests, message, ai_reply, status). After importing, select your tables in the three data table nodes.
