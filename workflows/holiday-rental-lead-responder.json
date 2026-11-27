@@ -1,0 +1,437 @@
+{
+  "name": "Demo 1: Holiday rental lead responder",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "saltwind-enquiry",
+        "formTitle": "Saltwind Stays & Tours",
+        "formDescription": "Tell us what you'd like to book and we'll reply within minutes. (Demo with made-up listings.)",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Stay or tour",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Seaglass Villa"
+                  },
+                  {
+                    "option": "Driftwood Studio"
+                  },
+                  {
+                    "option": "Palm Loft Family Suite"
+                  },
+                  {
+                    "option": "Sunset Kayak Tour"
+                  },
+                  {
+                    "option": "Island Hopping Day Trip"
+                  },
+                  {
+                    "option": "Street Food Night Walk"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Dates",
+              "placeholder": "e.g. 12\u201315 January",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Guests",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea",
+              "placeholder": "Questions or special requests"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Enquiry form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "08080cfd-e40c-40e0-9dfb-f4d1c2b7e17d"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_TABLE_ID"
+        },
+        "returnAll": true
+      },
+      "name": "Get listings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find the listing the guest picked and pack the facts the AI is allowed to use\nconst lead = $('Enquiry form').first().json;\nconst listings = $input.all().map(i => i.json);\nconst pick = listings.find(l => l.name === lead['Stay or tour']) || {};\nconst guests = Number(lead['Guests']) || 1;\nconst fits = !pick.max_guests || guests <= pick.max_guests;\nconst facts = `${pick.name} (${pick.type}) in ${pick.location}. Price: $${pick.price_usd} ${pick.price_unit}. ` +\n  `Max ${pick.max_guests} guests. Highlights: ${pick.highlights}. Policy: ${pick.policy}.`;\nreturn [{ json: {\n  received_at: new Date().toISOString(),\n  name: lead['Your name'], email: lead['Email'], listing: lead['Stay or tour'],\n  dates: lead['Dates'], guests, message: lead['Message'] || '',\n  facts, fits,\n} }];"
+      },
+      "name": "Match the listing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the friendly booking assistant for Saltwind Stays & Tours, a holiday rental and tour company.\nWrite a reply email to this enquiry. Rules:\n- Use ONLY the listing facts below. Never invent prices, dates, availability or extras.\n- Do not confirm the booking. Say the team will confirm availability within 24 hours.\n- If the group is bigger than the max guests, say so kindly and suggest they ask about a second unit or a private tour.\n- Answer their message ONLY if the facts cover it. If they ask about anything the facts don't mention (for example pets, heating, parking, meals, discounts), do NOT say yes or no: write that the team will check and get back to them on that.\n- Warm, clear, under 130 words. Start with \"Hi {{ $json.name }},\". End with \"The Saltwind team\". No subject line.\n\nGuest: {{ $json.name }}\nWants: {{ $json.listing }}\nDates: {{ $json.dates }}\nGuests: {{ $json.guests }} (fits max guests: {{ $json.fits }})\nTheir message: {{ $json.message || '(none)' }}\n\nListing facts: {{ $json.facts }}"
+      },
+      "name": "Write the reply",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:4b",
+        "options": {
+          "temperature": 0.3,
+          "think": false
+        }
+      },
+      "name": "Qwen (local)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        660,
+        220
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "received_at",
+              "value": "={{ $('Match the listing').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "name",
+              "value": "={{ $('Match the listing').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "email",
+              "value": "={{ $('Match the listing').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "listing",
+              "value": "={{ $('Match the listing').item.json.listing }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "dates",
+              "value": "={{ $('Match the listing').item.json.dates }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "guests",
+              "value": "={{ $('Match the listing').item.json.guests }}",
+              "type": "number"
+            },
+            {
+              "id": "a7",
+              "name": "message",
+              "value": "={{ $('Match the listing').item.json.message }}",
+              "type": "string"
+            },
+            {
+              "id": "a8",
+              "name": "ai_reply",
+              "value": "={{ $json.text.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a9",
+              "name": "status",
+              "value": "={{ $json.ok ? 'replied' : 'needs_review: ' + $json.issues }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Prepare the record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=Your enquiry: {{ $json.listing }}",
+        "emailFormat": "text",
+        "text": "={{ $json.ai_reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email the guest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        -200
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Log the lead",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Guardrail: block replies that claim things the listing facts don't support\nconst reply = $json.text.trim();\nconst facts = $('Match the listing').first().json.facts.toLowerCase();\n// whole-word patterns, so \"location\" doesn't count as \"cat\"\nconst topics = {\n  pets: /\\b(dogs?|pets?|cats?)\\b/,\n  heating: /\\b(heated|heating)\\b/,\n  discounts: /\\b(discounts?|cheaper|special price)\\b|% off/,\n  meals: /\\b(breakfast|meals?|dinner included)\\b/,\n  parking: /\\bparking\\b/,\n  // only real booking promises, not phrases like \"free cancellation is available\"\n  availability: /\\b(you('re| are) (all )?(booked|confirmed)|(your )?booking is confirmed|(dates|it|villa|studio|suite|tour|trip|walk) (is|are) (still )?(free|available|open))\\b/,\n};\nconst text = reply.toLowerCase();\nconst sentences = text.split(/(?<=[.!?])\\s+/);\nconst defers = s => /(team|we)\\s*(will|'ll)?\\s*(check|confirm|get back)/.test(s);\nconst issues = [];\nfor (const [topic, re] of Object.entries(topics)) {\n  if (re.test(facts)) continue;                       // the facts cover it: fine\n  const hit = sentences.find(s => re.test(s));\n  if (hit && !defers(hit)) issues.push(topic);        // claimed without support\n}\nreturn [{ json: { text: reply, ok: issues.length === 0, issues: issues.join(', ') } }];\n"
+      },
+      "name": "Fact check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "replied",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Safe to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "=Review needed: {{ $json.listing }} enquiry from {{ $json.name }}",
+        "emailFormat": "text",
+        "text": "=The AI draft was held back because it made claims the listing doesn't support ({{ $json.status.replace('needs_review: ', '') }}).\n\nGuest: {{ $json.name }} <{{ $json.email }}>\nWants: {{ $json.listing }}, {{ $json.dates }}, {{ $json.guests }} guests\nMessage: {{ $json.message }}\n\n--- Draft reply (not sent) ---\n{{ $json.ai_reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email the owner to review",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Enquiry form": {
+      "main": [
+        [
+          {
+            "node": "Get listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get listings": {
+      "main": [
+        [
+          {
+            "node": "Match the listing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match the listing": {
+      "main": [
+        [
+          {
+            "node": "Write the reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qwen (local)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the reply": {
+      "main": [
+        [
+          {
+            "node": "Fact check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the record": {
+      "main": [
+        [
+          {
+            "node": "Safe to send?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fact check": {
+      "main": [
+        [
+          {
+            "node": "Prepare the record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe to send?": {
+      "main": [
+        [
+          {
+            "node": "Email the guest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email the owner to review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
