@@ -1,6 +1,6 @@
 # n8n AI Workflows
 
-Four working [n8n](https://n8n.io) automations: two monitoring workflows that run on a schedule, an AI workflow that uses Claude agents to write and judge prompts, and a side-by-side test of Claude and Gemini.
+Five working [n8n](https://n8n.io) automations: two monitoring workflows that run on a schedule, an AI workflow that uses Claude agents to write and judge prompts, a side-by-side test of Claude and Gemini, and an AI lead responder for holiday rentals with a fact-check guardrail.
 
 They run on my own self-hosted n8n (Docker + Postgres), and every file here can be imported into any n8n instance.
 
@@ -10,6 +10,7 @@ They run on my own self-hosted n8n (Docker + Postgres), and every file here can 
 | [Page change monitor](#2-page-change-monitor) | Watches a web page and emails when its content changes, listing which products were added or removed | Content fingerprinting, change detection, JavaScript Code nodes |
 | [Prompt Lab](#3-prompt-lab) | Three Claude agents each write a prompt for your goal in a different style, then a fourth agent picks the best one | Multi-agent AI, parallel branches, structured output parsing |
 | [Claude vs Gemini](#4-claude-vs-gemini) | Sends one prompt to Claude and Gemini at the same time and shows both answers side by side | Two AI providers, parallel branches, merging results, model routing |
+| [Holiday rental lead responder](#5-holiday-rental-lead-responder) | A guest fills in an enquiry form and gets an accurate reply in seconds; replies with unsupported claims are held for the owner | Grounded prompting, local LLM, code guardrail, human-in-the-loop routing |
 
 ---
 
@@ -94,6 +95,31 @@ Claude focused on admin work (bookings, invoices, tagging files); Gemini leaned 
 
 ---
 
+## 5. Holiday rental lead responder
+
+![Holiday rental lead responder workflow](screenshots/holiday-rental-lead-responder.png)
+
+A demo for a fictional business, **Saltwind Stays & Tours** (all listings are made up). Small rental and tour businesses lose bookings when enquiries wait for hours, but an AI that **invents answers** is worse than no reply. This workflow replies fast and refuses to make things up.
+
+**How it works**
+
+1. **Enquiry form** (n8n Form Trigger): name, email, stay or tour, dates, guests, message.
+2. **Get listings** reads the `demo_listings` table (price, max guests, highlights, policy).
+3. **Match the listing** (Code) finds what the guest picked, builds a short **facts** block and checks the group size.
+4. **Write the reply** uses **Qwen 3.5 4B running locally through Ollama** with a grounded prompt: use only the facts, never confirm a booking, and hand anything not covered to the team.
+5. **Fact check** (Code) is the guardrail. It scans the reply for risky topics (pets, heating, discounts, meals, parking, booking promises). If a topic isn't in the facts and the sentence doesn't hand it to the team, the reply is flagged.
+6. **Safe to send?** routes it: safe → **Email the guest**; flagged → **Email the owner to review** with the draft and the reason. Every lead goes into `demo_leads` with its status.
+
+**What testing found**
+
+- The model told a guest *"yes, the pool is heated and we welcome dogs"*, which isn't in the listing. A stricter prompt reduced it; the guardrail now catches it.
+- Two false alarms were fixed: "lo**cat**ion" matched "cat", and "free cancellation is available" looked like a booking promise. Whole-word patterns and a narrower rule solved both.
+- Result: honest replies go straight to the guest, and invented claims are held for a human.
+
+**Credentials needed:** Ollama (local, free) and SMTP. **Data tables:** `demo_listings` (name, type, location, price_usd, price_unit, max_guests, highlights, policy) and `demo_leads` (received_at, name, email, listing, dates, guests, message, ai_reply, status). After importing, select your tables in the three data table nodes.
+
+---
+
 ## How to use these
 
 1. In n8n, go to **Workflows → Import from file** and choose a file from [`workflows/`](workflows/).
@@ -101,13 +127,14 @@ Claude focused on admin work (bookings, invoices, tagging files); Gemini leaned 
 3. Add your own credentials:
    - **SMTP** for the email nodes (Send Email). With Gmail: host `smtp.gmail.com`, port 465, SSL on, user = your Gmail address, password = a Gmail **app password** (needs 2-Step Verification). Replace `you@example.com` with your address.
      - Why not the Gmail node? On self-hosted n8n it needs your own Google Cloud OAuth app, and in testing mode Google expires that login every 7 days. An app password doesn't expire.
+   - **Ollama** for the holiday rental lead responder (local model, no API key).
    - **Anthropic** (Claude API key) for Prompt Lab and Claude vs Gemini. You can also swap in a local model through the Ollama Chat Model node.
    - **Google Gemini** (API key from Google AI Studio) for Claude vs Gemini.
 4. For the monitors, add rows to `monitored_websites` and publish (activate) the workflow.
 
 ## Built with
 
-n8n (self-hosted in Docker with Postgres) · Claude API · Gemini API · JavaScript Code nodes · Gmail SMTP · n8n data tables
+n8n (self-hosted in Docker with Postgres) · Claude API · Gemini API · Ollama (Qwen 3.5) · JavaScript Code nodes · Gmail SMTP · n8n data tables
 
 ## Author
 
