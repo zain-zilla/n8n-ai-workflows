@@ -99,14 +99,15 @@ Claude focused on admin work (bookings, invoices, tagging files); Gemini leaned 
 1. In n8n, go to **Workflows → Import from file** and choose a file from [`workflows/`](workflows/).
 2. Create the data tables listed above (**Overview → Data tables**), then open each data table node and select your table.
 3. Add your own credentials:
-   - **Gmail** (OAuth2) for the email nodes. Replace `you@example.com` with your address.
+   - **SMTP** for the email nodes (Send Email). With Gmail: host `smtp.gmail.com`, port 465, SSL on, user = your Gmail address, password = a Gmail **app password** (needs 2-Step Verification). Replace `you@example.com` with your address.
+     - Why not the Gmail node? On self-hosted n8n it needs your own Google Cloud OAuth app, and in testing mode Google expires that login every 7 days. An app password doesn't expire.
    - **Anthropic** (Claude API key) for Prompt Lab and Claude vs Gemini. You can also swap in a local model through the Ollama Chat Model node.
    - **Google Gemini** (API key from Google AI Studio) for Claude vs Gemini.
 4. For the monitors, add rows to `monitored_websites` and publish (activate) the workflow.
 
 ## Built with
 
-n8n (self-hosted in Docker with Postgres) · Claude API · Gemini API · JavaScript Code nodes · Gmail API · n8n data tables
+n8n (self-hosted in Docker with Postgres) · Claude API · Gemini API · JavaScript Code nodes · Gmail SMTP · n8n data tables
 
 ## Author
 
