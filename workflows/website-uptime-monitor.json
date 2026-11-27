@@ -1,5 +1,5 @@
 {
-  "name": "Website uptime monitor (Gmail)",
+  "name": "Website uptime monitor",
   "settings": {
     "executionOrder": "v1"
   },
@@ -349,22 +349,21 @@
     {
       "id": "ea590979-2230-49f3-89ab-7ed1016fdfa4",
       "name": "Email: site down",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
       "position": [
         1696,
         224
       ],
       "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "you@example.com",
+        "fromEmail": "n8n monitor <you@example.com>",
+        "toEmail": "you@example.com",
         "subject": "=Site down: {{ $('Loop over websites').item.json.website_url }}",
-        "emailType": "text",
-        "message": "=Hi,\n\n{{ $('Loop over websites').item.json.website_url }} is down (no response, timeout or non-2xx status) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Please investigate.",
+        "emailFormat": "text",
         "options": {
           "appendAttribution": false
-        }
+        },
+        "text": "=Hi,\n\n{{ $('Loop over websites').item.json.website_url }} is down (no response, timeout or non-2xx status) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Please investigate."
       },
       "onError": "continueRegularOutput"
     },

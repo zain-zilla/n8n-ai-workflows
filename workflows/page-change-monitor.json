@@ -395,22 +395,21 @@
     {
       "id": "982e419a-ad3c-414f-b908-7eb7b81bde2f",
       "name": "Email: page changed",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
       "position": [
         1568,
         192
       ],
       "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "you@example.com",
+        "fromEmail": "n8n monitor <you@example.com>",
+        "toEmail": "you@example.com",
         "subject": "Splice plugins page changed",
-        "emailType": "text",
-        "message": "=Hi,\n\nThe content of https://splice.com/plugins changed (new products or edits) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Take a look: https://splice.com/plugins\n\n{{ $('Compare product lists').item.json.hadPrevious ? 'NEW products (' + $('Compare product lists').item.json.added.length + '):\\n' + ($('Compare product lists').item.json.added.length ? $('Compare product lists').item.json.added.map(p => '+ ' + p).join('\\n') : '(none)') + '\\n\\nREMOVED products (' + $('Compare product lists').item.json.removed.length + '):\\n' + ($('Compare product lists').item.json.removed.length ? $('Compare product lists').item.json.removed.map(p => '- ' + p).join('\\n') : '(none)') : 'No previous product list was stored, so new vs removed cannot be shown this time. It is saved now and future alerts will compare against it.' }}\n\nAll products currently listed ({{ $('Fingerprint page content').item.json.products.length }}):\n{{ $('Fingerprint page content').item.json.products.map(p => '- ' + p).join('\\n') }}",
+        "emailFormat": "text",
         "options": {
           "appendAttribution": false
-        }
+        },
+        "text": "=Hi,\n\nThe content of https://splice.com/plugins changed (new products or edits) as of {{ $now.toFormat('yyyy-MM-dd HH:mm') }}. Take a look: https://splice.com/plugins\n\n{{ $('Compare product lists').item.json.hadPrevious ? 'NEW products (' + $('Compare product lists').item.json.added.length + '):\\n' + ($('Compare product lists').item.json.added.length ? $('Compare product lists').item.json.added.map(p => '+ ' + p).join('\\n') : '(none)') + '\\n\\nREMOVED products (' + $('Compare product lists').item.json.removed.length + '):\\n' + ($('Compare product lists').item.json.removed.length ? $('Compare product lists').item.json.removed.map(p => '- ' + p).join('\\n') : '(none)') : 'No previous product list was stored, so new vs removed cannot be shown this time. It is saved now and future alerts will compare against it.' }}\n\nAll products currently listed ({{ $('Fingerprint page content').item.json.products.length }}):\n{{ $('Fingerprint page content').item.json.products.map(p => '- ' + p).join('\\n') }}"
       }
     }
   ]
